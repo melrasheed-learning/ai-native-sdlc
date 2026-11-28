@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY src/ClaimsStatus.Api/ClaimsStatus.Api.csproj src/ClaimsStatus.Api/
 RUN dotnet restore src/ClaimsStatus.Api/ClaimsStatus.Api.csproj
