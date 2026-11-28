@@ -49,6 +49,7 @@ Every entry below was hit while building and validating this kit. Run `pwsh scri
 | `AB#123` isn't a link | The Azure Boards app isn't connected to the repository | Project settings → GitHub connections → add the repository |
 | The Jira rule gets `401` or `403` | Wrong or expired PAT, or the header isn't hidden | Fine-grained PAT with Issues read/write on one repository; Authorization header marked *Hidden* |
 | `@GitHub` in Teams can't create the issue | The user isn't signed in or lacks write access | `@GitHub signin`; grant write access |
+| Copilot CLI drafts the intent but says it has no issue-creation tool | The CLI's built-in GitHub MCP server exposes a read-only subset by default. With `--agent intake-analyst`, the agent's explicitly listed `github/issue_write` isn't exposed in the CLI even when enabled (Copilot CLI 1.0.107) | Start the CLI with `--add-github-mcp-tool issue_write --add-github-mcp-tool search_issues` and use the `capture-intent` skill with the default agent. See [adapters/mcp](../adapters/mcp/README.md#copilot-cli). The agent works in VS Code |
 
 ## Local scripts (Windows)
 

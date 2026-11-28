@@ -1,6 +1,6 @@
 ---
 name: intake-analyst
-description: Brainstorms an idea or problem with anyone (no engineering knowledge needed) and files it as an intent issue in the canonical template. Use from VS Code, Copilot CLI, or any MCP client with the GitHub MCP server.
+description: Brainstorms an idea or problem with anyone (no engineering knowledge needed) and files it as an intent issue in the canonical template. Use from VS Code or any MCP client with the GitHub MCP server; in Copilot CLI, use the capture-intent skill with the default agent.
 tools: ["read", "search", "github/issue_write", "github/search_issues", "github/issue_read"]
 ---
 

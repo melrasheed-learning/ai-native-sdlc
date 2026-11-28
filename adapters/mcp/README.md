@@ -10,15 +10,20 @@ Whichever client you use, the result is one issue labelled `intent` and `src:mcp
 3. Describe the problem in your own words. The agent asks analyst questions, shows the draft (using the `capture-intent` skill), and creates the issue when you confirm.
 
 ## Copilot CLI
+The CLI's built-in GitHub MCP server (`github-mcp-server`) exposes a read-only subset of tools by default, so enable the issue tools when you start it. The `capture-intent` skill loads automatically from this repository, so describe the idea and ask the CLI to file it as an intent:
 ```bash
-copilot                      # the GitHub MCP server is built in
-> /agent intake-analyst      # or just describe the idea and ask it to "file it as an intent"
+copilot --add-github-mcp-tool issue_write --add-github-mcp-tool search_issues
+> Customers keep phoning us to ask which documents are missing. File it as an intent.
 ```
 Non-interactive (for example from a script, a ticket bot or a Teams webhook):
 ```bash
 copilot -p "File this as an intent in melrasheed-learning/ai-native-sdlc using the capture-intent skill: <text>" \
-  --agent intake-analyst --allow-tool 'github(issue_write)'
+  --add-github-mcp-tool issue_write --add-github-mcp-tool search_issues \
+  --allow-tool 'github-mcp-server(issue_write)'
 ```
+- `--add-github-mcp-tool` replaces the default subset, so the GitHub server exposes only these two tools. `--allow-tool` pre-approves the single write.
+- Validated live with Copilot CLI 1.0.107: it filed intent [#7](https://github.com/melrasheed-learning/ai-native-sdlc/issues/7) in about 30 seconds.
+- Use the `intake-analyst` custom agent in VS Code, not in the CLI. In the CLI, an agent's explicitly listed GitHub write tools (`github/issue_write`) aren't exposed, so `--agent intake-analyst` drafts the intent but can't file it.
 
 ## Microsoft 365 Copilot and Copilot Studio
 - **Copilot Studio:** add the **GitHub** connector's *Create an issue* action to an agent (owner `melrasheed-learning`, repo `ai-native-sdlc`, labels `intent,src:mcp`). Give the agent the `capture-intent` skill text as its instructions, so it interviews before filing. Publish it to Teams and Microsoft 365 Copilot.
