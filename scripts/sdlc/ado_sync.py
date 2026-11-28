@@ -31,7 +31,7 @@ def ado_auth_header() -> str:
         return "Basic " + base64.b64encode(f":{pat}".encode()).decode()
     az = shutil.which("az") or "az"
     token = subprocess.run([az, "account", "get-access-token", "--resource", ADO_RESOURCE, "--query", "accessToken",
-                            "-o", "tsv"], capture_output=True, text=True, check=True).stdout.strip()
+                            "-o", "tsv"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout.strip()
     return f"Bearer {token}"
 
 
@@ -46,7 +46,7 @@ def ado(method: str, url: str, body: object | None = None, content_type: str = "
 
 
 def gh(*args: str) -> str:
-    return subprocess.run(["gh", *args], capture_output=True, text=True, check=True).stdout
+    return subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout
 
 
 def to_text(value: str | None) -> str:

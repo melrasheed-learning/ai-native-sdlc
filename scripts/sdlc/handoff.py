@@ -20,7 +20,7 @@ FOLDER = re.compile(r"^docs/changes/((\d+)-[A-Za-z0-9._-]+)/plan\.md$")
 
 
 def run(*args: str) -> str:
-    return subprocess.run(list(args), capture_output=True, text=True, check=True).stdout
+    return subprocess.run(list(args), capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout
 
 
 def gh_json(*args: str) -> object:

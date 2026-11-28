@@ -1,0 +1,31 @@
+# The playbook's "how to measure it" for every stage, plus DORA metrics, from GitHub data only.
+name: SDLC metrics
+
+on:
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Look-back window in days
+        default: "30"
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+  deployments: read
+
+jobs:
+  scorecard:
+    name: scorecard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/sdlc
+      - name: Compute the scorecard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/sdlc/metrics.py --days "${{ inputs.days || '30' }}"

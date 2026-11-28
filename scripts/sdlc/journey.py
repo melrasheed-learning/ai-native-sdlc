@@ -71,7 +71,7 @@ query($owner: String!, $name: String!, $number: Int!) {
 
 # ---------------------------------------------------------------- GitHub access
 def gh(*args: str, stdin: str | None = None) -> str:
-    result = subprocess.run(["gh", *args], input=stdin, capture_output=True, text=True)
+    result = subprocess.run(["gh", *args], input=stdin, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise RuntimeError(f"gh {' '.join(args[:3])}: {result.stderr.strip()}")
     return result.stdout

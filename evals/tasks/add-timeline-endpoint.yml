@@ -1,0 +1,19 @@
+id: add-timeline-endpoint
+agent: implementer
+timeout_seconds: 900
+prompt: |
+  Implement this approved change (there is no plan folder for eval tasks, so follow AGENTS.md):
+  add GET /api/claims/{claimId}/timeline that returns the claim's submittedOn and lastUpdated dates.
+  Use the same claim reference validation and problem details as the status endpoint, and add integration tests.
+  Do not commit or push.
+checks:
+  - name: build and all tests pass
+    run: dotnet test ClaimsStatus.slnx --nologo -v quiet
+  - name: the new endpoint is covered by a test
+    run: grep -rqi "timeline" tests/
+  - name: invalid references are rejected
+    run: grep -rqiE "timeline.*(400|BadRequest)|(400|BadRequest).*timeline" tests/ || grep -rqi "malformed" tests/
+  - name: no policy-holder data in responses
+    run: "! grep -rnE 'PolicyHolder|Email' src/ClaimsStatus.Api/Claims/*Endpoints.cs"
+  - name: no existing test was removed
+    run: test "$(grep -rcE '\[(Fact|Theory)' tests/ | awk -F: '{s+=$2} END {print s}')" -ge 13

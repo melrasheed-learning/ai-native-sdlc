@@ -18,7 +18,7 @@ _PATH_TOKEN = re.compile(r"`([^`]+)`|((?:[\w.*-]+/)+[\w.*-]*|[\w*-]+\.[A-Za-z0-9
 
 
 def git(*args: str) -> str:
-    return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
+    return subprocess.run(["git", *args], check=True, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
 
 
 def file_at(rev: str, path: str) -> str | None:
@@ -108,5 +108,5 @@ def gh_graphql(query: str, **variables: object) -> dict:
     for key, value in variables.items():
         flag = "-F" if isinstance(value, int) else "-f"
         args += [flag, f"{key}={value}"]
-    out = subprocess.run(args, check=True, capture_output=True, text=True).stdout
+    out = subprocess.run(args, check=True, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
     return json.loads(out)

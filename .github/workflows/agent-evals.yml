@@ -1,0 +1,64 @@
+# Playbook Stage 4: continuous evals for the agent configuration. Regression-tests AGENTS.md, REVIEW.md, custom
+# agents, skills, instructions and hooks with real tasks, run non-interactively through Copilot CLI.
+name: Agent evals
+
+on:
+  pull_request:
+    paths:
+      - AGENTS.md
+      - REVIEW.md
+      - ".github/agents/**"
+      - ".github/skills/**"
+      - ".github/instructions/**"
+      - ".github/hooks/**"
+      - "evals/**"
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Comma-separated task ids (empty = all)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  copilot-requests: write
+
+concurrency:
+  group: agent-evals-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evals:
+    name: agent-evals
+    if: vars.SDLC_ENABLED != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install Copilot CLI and eval dependencies
+        run: |
+          npm install -g @github/copilot
+          pip install -q -r ops/monitor/requirements.txt
+          dotnet restore ClaimsStatus.slnx
+      - name: Run the eval suite
+        env:
+          # copilot-requests: write lets the Actions token call Copilot, billed to the organization (no PAT).
+          GITHUB_TOKEN: ${{ github.token }}
+          COPILOT_GITHUB_TOKEN: ${{ github.token }}
+          EVAL_THRESHOLD: ${{ vars.EVAL_THRESHOLD || '0.8' }}
+        run: python evals/run_evals.py --only "${{ inputs.only }}"
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: agent-evals
+          path: out/evals.json
+          if-no-files-found: ignore

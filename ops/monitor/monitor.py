@@ -32,7 +32,7 @@ EVIDENCE_WINDOW = "30m"
 # ---------------------------------------------------------------- data access
 def run(args: list[str]) -> str:
     executable = shutil.which(args[0]) or args[0]  # resolves az.cmd on Windows
-    result = subprocess.run([executable, *args[1:]], capture_output=True, text=True)
+    result = subprocess.run([executable, *args[1:]], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise RuntimeError(f"{' '.join(args[:3])} failed: {result.stderr.strip()[:500]}")
     return result.stdout
