@@ -40,7 +40,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
-function Gh {
+function Invoke-GhCli {
     param([Parameter(ValueFromRemainingArguments)][string[]]$Arguments)
     $output = & gh @Arguments 2>&1
     if ($LASTEXITCODE -ne 0) { throw "gh $($Arguments -join ' ') failed: $output" }
@@ -54,10 +54,10 @@ function GhJson([string]$Method, [string]$Path, [object]$Body) {
 }
 function Step([string]$Text) { Write-Host "`n== $Text" -ForegroundColor Cyan }
 
-if (-not $Repo) { $Repo = Gh repo view --json nameWithOwner -q .nameWithOwner }
+if (-not $Repo) { $Repo = Invoke-GhCli repo view --json nameWithOwner -q .nameWithOwner }
 $owner, $name = $Repo.Split('/')
-$me = Gh api user -q .login
-$isOrg = (Gh api "users/$owner" -q .type) -eq 'Organization'
+$me = Invoke-GhCli api user -q .login
+$isOrg = (Invoke-GhCli api "users/$owner" -q .type) -eq 'Organization'
 Write-Host "Repository $Repo · profile $Profile · autonomy L$Autonomy · operator @$me" -ForegroundColor Green
 
 # ---------------------------------------------------------------- teams
@@ -74,7 +74,7 @@ if ($isOrg) {
     Step 'Teams (CODEOWNERS and gate approvers)'
     foreach ($slug in $teams.Keys) {
         $team = $null
-        try { $team = Gh api "orgs/$owner/teams/$slug" | ConvertFrom-Json } catch { }
+        try { $team = Invoke-GhCli api "orgs/$owner/teams/$slug" | ConvertFrom-Json } catch { }
         if (-not $team) {
             $team = GhJson POST "orgs/$owner/teams" @{ name = $slug; description = $teams[$slug]; privacy = 'closed' }
             Write-Host "  created @$owner/$slug"
@@ -103,7 +103,7 @@ $labelText = Get-Content .github/labels.yml -Raw
 $pattern = '(?ms)^- name:\s*(?<name>.+?)\s*\r?\n\s+color:\s*"?(?<color>[0-9a-fA-F]{6})"?\s*\r?\n\s+description:\s*"?(?<desc>.*?)"?\s*$'
 $count = 0
 foreach ($m in [regex]::Matches($labelText, $pattern)) {
-    Gh label create $m.Groups['name'].Value --color $m.Groups['color'].Value --description $m.Groups['desc'].Value --force --repo $Repo | Out-Null
+    Invoke-GhCli label create $m.Groups['name'].Value --color $m.Groups['color'].Value --description $m.Groups['desc'].Value --force --repo $Repo | Out-Null
     $count++
 }
 Write-Host "  $count labels applied"
@@ -117,10 +117,17 @@ GhJson PATCH "repos/$Repo" @{
         secret_scanning = @{ status = 'enabled' }; secret_scanning_push_protection = @{ status = 'enabled' }
     }
 } | Out-Null
-try { Gh api -X PUT "repos/$Repo/vulnerability-alerts" | Out-Null; Gh api -X PUT "repos/$Repo/automated-security-fixes" | Out-Null } catch { Write-Warning $_ }
+try { Invoke-GhCli api -X PUT "repos/$Repo/vulnerability-alerts" | Out-Null; Invoke-GhCli api -X PUT "repos/$Repo/automated-security-fixes" | Out-Null } catch { Write-Warning $_ }
 try { GhJson PATCH "repos/$Repo/code-scanning/default-setup" @{ state = 'configured'; query_suite = 'default' } | Out-Null; Write-Host '  CodeQL default setup: configured' } catch { Write-Warning "CodeQL default setup: $_" }
-GhJson PUT "repos/$Repo/actions/permissions/workflow" @{ default_workflow_permissions = 'read'; can_approve_pull_request_reviews = $true } | Out-Null
-Write-Host '  secret scanning + push protection, Dependabot alerts/updates, read-only GITHUB_TOKEN, Actions may open PRs'
+try {
+    GhJson PUT "repos/$Repo/actions/permissions/workflow" @{ default_workflow_permissions = 'read'; can_approve_pull_request_reviews = $true } | Out-Null
+    Write-Host '  secret scanning + push protection, Dependabot alerts/updates, read-only GITHUB_TOKEN, Actions may open PRs'
+} catch {
+    GhJson PUT "repos/$Repo/actions/permissions/workflow" @{ default_workflow_permissions = 'read'; can_approve_pull_request_reviews = $false } | Out-Null
+    Write-Warning ("The organization does not allow GitHub Actions to create pull requests, so the gh-aw design stage " +
+        "will push a branch with a 'create PR' link instead. An org owner can enable it in Org settings > Actions > General > " +
+        "Workflow permissions > 'Allow GitHub Actions to create and approve pull requests'.")
+}
 
 # ---------------------------------------------------------------- environments
 Step 'Environments (Gate 4)'
@@ -129,13 +136,13 @@ function Set-Environment([string]$EnvName, [object[]]$Reviewers, [bool]$PreventS
     if ($Reviewers) { $body.reviewers = $Reviewers; $body.prevent_self_review = $PreventSelfReview }
     else { $body.reviewers = @() }
     GhJson PUT "repos/$Repo/environments/$EnvName" $body | Out-Null
-    $policies = Gh api "repos/$Repo/environments/$EnvName/deployment-branch-policies" | ConvertFrom-Json
+    $policies = Invoke-GhCli api "repos/$Repo/environments/$EnvName/deployment-branch-policies" | ConvertFrom-Json
     if (-not ($policies.branch_policies | Where-Object name -eq 'main')) {
         GhJson POST "repos/$Repo/environments/$EnvName/deployment-branch-policies" @{ name = 'main'; type = 'branch' } | Out-Null
     }
 }
 $releaseReviewers = if ($teamIds['release-managers']) { @(@{ type = 'Team'; id = $teamIds['release-managers'] }) }
-                    else { @(@{ type = 'User'; id = [int](Gh api user -q .id) }) }
+                    else { @(@{ type = 'User'; id = [int](Invoke-GhCli api user -q .id) }) }
 $preventSelf = [bool]$SecondApprover
 Set-Environment 'candidate' @() $false
 Set-Environment 'production' $releaseReviewers $preventSelf
@@ -149,7 +156,7 @@ if (-not $SecondApprover) {
 
 # ---------------------------------------------------------------- rulesets
 Step 'Rulesets (Gate 3)'
-$existing = if ($SkipRulesets) { @() } else { Gh api "repos/$Repo/rulesets" | ConvertFrom-Json }
+$existing = if ($SkipRulesets) { @() } else { Invoke-GhCli api "repos/$Repo/rulesets" | ConvertFrom-Json }
 foreach ($file in Get-ChildItem .github/rulesets/*.json) {
     if ($SkipRulesets) { Write-Host "  skipped $($file.Name) (-SkipRulesets)"; continue }
     $ruleset = Get-Content $file -Raw | ConvertFrom-Json -AsHashtable
@@ -182,7 +189,7 @@ $vars = [ordered]@{
     SDLC_PROFILE      = $Profile
     SDLC_REQUIRE_PLAN = $(if ($Profile -eq 'regulated') { 'true' } else { 'false' })
 }
-foreach ($k in $vars.Keys) { Gh variable set $k --body $vars[$k] --repo $Repo | Out-Null; Write-Host ("  {0,-18} {1}" -f $k, $vars[$k]) }
+foreach ($k in $vars.Keys) { Invoke-GhCli variable set $k --body $vars[$k] --repo $Repo | Out-Null; Write-Host ("  {0,-18} {1}" -f $k, $vars[$k]) }
 
 # ---------------------------------------------------------------- manual steps
 Step 'Manual settings (no API yet). Run scripts/doctor.ps1 afterwards.'
