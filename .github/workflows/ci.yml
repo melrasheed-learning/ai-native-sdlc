@@ -1,0 +1,131 @@
+# Quality gates (playbook Stage 4 "feedback loop" and Stage 5 "review"). Job names are the required status
+# checks in .github/rulesets/main.json; keep them stable. No workflow-level path filters: a required check
+# that never reports blocks the merge forever (see docs/troubleshooting.md).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore
+        run: dotnet restore ClaimsStatus.slnx
+      - name: Build (warnings are errors)
+        run: dotnet build ClaimsStatus.slnx --no-restore -c Release
+      - name: Test
+        run: dotnet test ClaimsStatus.slnx --no-build -c Release --logger "trx;LogFileName=results.trx" --results-directory TestResults
+      - name: Format
+        run: dotnet format ClaimsStatus.slnx --verify-no-changes --no-restore
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: TestResults/
+          if-no-files-found: ignore
+
+  scripts-test:
+    name: scripts-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r ops/monitor/requirements.txt
+      - name: Detector and SDLC check unit tests
+        run: python -m pytest
+
+  test-integrity:
+    name: test-integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        if: github.event_name == 'pull_request'
+        with:
+          python-version: "3.13"
+      - name: Block deleted, reduced or skipped tests
+        if: github.event_name == 'pull_request'
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: >
+          python scripts/sdlc/check_test_integrity.py
+          --base "${{ github.event.pull_request.base.sha }}"
+          --head "${{ github.event.pull_request.head.sha }}"
+          --labels "$LABELS"
+      - name: Not a pull request
+        if: github.event_name != 'pull_request'
+        run: echo "test-integrity runs on pull requests only."
+
+  plan-conformance:
+    name: plan-conformance
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        if: github.event_name == 'pull_request'
+        with:
+          python-version: "3.13"
+      - name: Check the diff against the approved plan.md
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SDLC_REQUIRE_PLAN: ${{ vars.SDLC_REQUIRE_PLAN || 'false' }}
+        run: >
+          python scripts/sdlc/check_plan_conformance.py
+          --base "${{ github.event.pull_request.base.sha }}"
+          --head "${{ github.event.pull_request.head.sha }}"
+          --pr "${{ github.event.pull_request.number }}"
+      - name: Not a pull request
+        if: github.event_name != 'pull_request'
+        run: echo "plan-conformance runs on pull requests only."
+
+  dependency-review:
+    name: dependency-review
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/dependency-review-action@v5
+        if: github.event_name == 'pull_request'
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure
+      - name: Not a pull request
+        if: github.event_name != 'pull_request'
+        run: echo "dependency-review runs on pull requests only."

@@ -1,0 +1,37 @@
+# CODEOWNERS: who approves which artifact. Rulesets require code-owner review on `main`.
+# Later rules win. Teams are created by scripts/bootstrap.ps1 (see docs/governance.md).
+
+# Default: developers own everything not listed below
+*                                   @melrasheed-learning/developers
+
+# Gate 2: the artifact chain. Product owners own intent and spec, tech leads own the plan.
+/docs/changes/**/intent.md          @melrasheed-learning/product-owners
+/docs/changes/**/spec.md            @melrasheed-learning/product-owners
+/docs/changes/**/plan.md            @melrasheed-learning/tech-leads
+
+# Gate 3: code and tests
+/src/                               @melrasheed-learning/developers
+/tests/                             @melrasheed-learning/developers
+
+# Platform: pipelines, infrastructure, monitoring, guardrails
+/.github/workflows/                 @melrasheed-learning/platform
+/.github/hooks/                     @melrasheed-learning/platform
+/.github/rulesets/                  @melrasheed-learning/platform
+/infra/                             @melrasheed-learning/platform
+/ops/                               @melrasheed-learning/platform
+/scripts/                           @melrasheed-learning/platform
+/adapters/                          @melrasheed-learning/platform
+
+# AI governance: the configuration that steers the agents (each skill names its policy owner)
+/AGENTS.md                          @melrasheed-learning/ai-governance
+/REVIEW.md                          @melrasheed-learning/ai-governance
+/.github/agents/                    @melrasheed-learning/ai-governance
+/.github/skills/                    @melrasheed-learning/ai-governance
+/.github/instructions/              @melrasheed-learning/ai-governance
+/.github/prompts/                   @melrasheed-learning/ai-governance
+/.github/copilot-instructions.md    @melrasheed-learning/ai-governance
+/.github/workflows/*.md             @melrasheed-learning/ai-governance @melrasheed-learning/platform
+/evals/                             @melrasheed-learning/ai-governance
+
+# The ownership map itself
+/.github/CODEOWNERS                 @melrasheed-learning/ai-governance @melrasheed-learning/platform

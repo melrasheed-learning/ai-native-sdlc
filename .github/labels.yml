@@ -1,0 +1,71 @@
+# Labels used by the loop. Applied by scripts/bootstrap.ps1 (idempotent).
+# Gate labels (marked GATE) must be applied by a human with write access; stage workflows check the actor.
+- name: intent
+  color: "1d76db"
+  description: A ticket in the AI-native SDLC loop (normalised to intent.md)
+- name: intent:triaged
+  color: "c5def5"
+  description: Intake agent normalised the ticket; waiting for a product owner
+- name: intent:needs-info
+  color: "fbca04"
+  description: Open questions must be answered before acceptance
+- name: intent:accepted
+  color: "0e8a16"
+  description: "GATE 1: product owner accepted the intent; starts the design stage"
+- name: sdlc:design
+  color: "5319e7"
+  description: Design PR carrying intent.md, spec.md and plan.md (Gate 2)
+- name: sdlc:build-task
+  color: "8a63d2"
+  description: Build task for an approved plan; assign to Copilot (implementer agent)
+- name: sdlc:build
+  color: "6f42c1"
+  description: Implementation PR for an approved plan (Gate 3)
+- name: sdlc:live
+  color: "0b5d1e"
+  description: Shipped to production
+- name: needs-human
+  color: "b60205"
+  description: Circuit breaker tripped (agent fix loop, policy conflict or failed stage)
+- name: incident
+  color: "d93f0b"
+  description: Opened by the production control-band monitor
+- name: tier:diagnose
+  color: "f9d0c4"
+  description: "2σ breach: read-only diagnosis, human triage"
+- name: tier:propose
+  color: "e99695"
+  description: "3σ breach: incident intent, may trigger the pre-approved rollback"
+- name: risk:low
+  color: "c2e0c6"
+  description: Small blast radius, covered by tests (eligible for autonomy level 2)
+- name: risk:medium
+  color: "fef2c0"
+  description: Needs tech-lead attention
+- name: risk:high
+  color: "f9d0c4"
+  description: Security, data, money or customer-facing contract; extra reviewers
+- name: tests:change-approved
+  color: "d4c5f9"
+  description: A code owner approved removing or skipping tests in this PR (audited)
+- name: src:form
+  color: "ededed"
+  description: "Source: GitHub issue form"
+- name: src:mcp
+  color: "ededed"
+  description: "Source: Copilot or another MCP client (VS Code, CLI, M365 Copilot, Claude...)"
+- name: src:teams
+  color: "ededed"
+  description: "Source: @GitHub app in Microsoft Teams"
+- name: src:jira
+  color: "ededed"
+  description: "Source: Jira Cloud automation"
+- name: src:azure-boards
+  color: "ededed"
+  description: "Source: Azure Boards sync (AB#)"
+- name: src:monitor
+  color: "ededed"
+  description: "Source: production control-band monitor"
+- name: src:other
+  color: "ededed"
+  description: "Source: other or unknown channel"

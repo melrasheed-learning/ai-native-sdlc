@@ -1,0 +1,43 @@
+name: "Intent: an idea, request or problem"
+description: Describe it in your own words. The intake agent shapes it into intent.md, and a product owner accepts it (Gate 1).
+title: "[Intent] "
+labels: ["intent", "src:form"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in your own words; you don't need formal language. The **intake agent** restructures this into the intent template and asks clarifying questions.
+        A **product owner** accepts it by adding the `intent:accepted` label (Gate 1). The design agent then drafts `spec.md` and `plan.md` in a pull request (Gate 2).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can't you (or customers) do today? Who is affected, and how much does it cost?
+      placeholder: Customers phone the contact center to ask where their claim is...
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Proposed outcome
+      description: What does better look like? How will we know?
+    validations:
+      required: true
+  - type: textarea
+    id: users
+    attributes:
+      label: Affected users and systems
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints
+      description: Policies, data classification, deadlines, what is out of scope.
+  - type: textarea
+    id: questions
+    attributes:
+      label: Open questions
+  - type: input
+    id: external
+    attributes:
+      label: External reference (optional)
+      description: Jira key, Azure Boards AB# number, ServiceNow ID, or URL.

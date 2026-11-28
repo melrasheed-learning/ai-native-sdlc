@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How the AI-native SDLC loop works
+    url: https://github.com/melrasheed-learning/ai-native-sdlc/blob/main/docs/architecture.md
+    about: Intake channels, the four human gates, and what each agent may do.

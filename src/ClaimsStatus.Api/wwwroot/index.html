@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Track your claim · Contoso Insurance</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <span class="brand" aria-label="Contoso Insurance">Contoso <strong>Insurance</strong></span>
+  </header>
+
+  <main id="main" class="card">
+    <h1>Track your claim</h1>
+    <p class="lead">Enter the claim reference from your claim letter, for example <code>C-1001</code>.</p>
+
+    <form id="lookup" novalidate>
+      <label for="claim-id">Claim reference</label>
+      <div class="row">
+        <input id="claim-id" name="claimId" type="text" autocomplete="off" inputmode="text"
+               pattern="^(C|LC|c|lc)-[0-9]{4,6}$" aria-describedby="claim-help" required>
+        <button type="submit">Check status</button>
+      </div>
+      <p id="claim-help" class="hint">Letters, a dash and numbers, like C-1001.</p>
+    </form>
+
+    <section id="result" class="result" aria-live="polite" hidden></section>
+  </main>
+
+  <footer class="site-footer">
+    <span>Need help? Call 0800 000 000.</span>
+    <span id="version" class="version"></span>
+  </footer>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

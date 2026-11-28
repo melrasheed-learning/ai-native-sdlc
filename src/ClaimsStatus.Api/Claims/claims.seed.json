@@ -1,0 +1,16 @@
+[
+  { "id": "C-1001", "stage": "Received", "submittedOn": "2026-11-24", "lastUpdated": "2026-11-24", "handler": { "name": "Amira Haddad", "team": "Motor claims" }, "policyHolder": { "name": "Jordan Ortiz", "email": "jordan.ortiz@example.com" } },
+  { "id": "C-1002", "stage": "InReview", "submittedOn": "2026-11-12", "lastUpdated": "2026-11-21", "handler": { "name": "Ben Carter", "team": "Motor claims" }, "policyHolder": { "name": "Priya Nair", "email": "priya.nair@example.com" } },
+  { "id": "C-1003", "stage": "AwaitingDocuments", "submittedOn": "2026-11-03", "lastUpdated": "2026-11-18", "handler": { "name": "Lena Fischer", "team": "Home claims" }, "policyHolder": { "name": "Sam Okafor", "email": "sam.okafor@example.com" } },
+  { "id": "C-1004", "stage": "Approved", "submittedOn": "2026-10-28", "lastUpdated": "2026-11-20", "handler": { "name": "Omar Saeed", "team": "Home claims" }, "policyHolder": { "name": "Mei Lin", "email": "mei.lin@example.com" } },
+  { "id": "C-1005", "stage": "PaymentScheduled", "submittedOn": "2026-10-15", "lastUpdated": "2026-11-22", "handler": { "name": "Amira Haddad", "team": "Motor claims" }, "policyHolder": { "name": "Lucas Silva", "email": "lucas.silva@example.com" } },
+  { "id": "C-1006", "stage": "Closed", "submittedOn": "2026-09-30", "lastUpdated": "2026-11-02", "handler": { "name": "Ben Carter", "team": "Motor claims" }, "policyHolder": { "name": "Fatima Zahra", "email": "fatima.zahra@example.com" } },
+  { "id": "C-1007", "stage": "InReview", "submittedOn": "2026-11-19", "lastUpdated": "2026-11-25", "handler": { "name": "Lena Fischer", "team": "Home claims" }, "policyHolder": { "name": "Noah Becker", "email": "noah.becker@example.com" } },
+  { "id": "C-1008", "stage": "Received", "submittedOn": "2026-11-26", "lastUpdated": "2026-11-26", "handler": { "name": "Omar Saeed", "team": "Travel claims" }, "policyHolder": { "name": "Aisha Rahman", "email": "aisha.rahman@example.com" } },
+  { "id": "C-1009", "stage": "AwaitingDocuments", "submittedOn": "2026-11-08", "lastUpdated": "2026-11-23", "handler": { "name": "Grace Kim", "team": "Travel claims" }, "policyHolder": { "name": "Diego Torres", "email": "diego.torres@example.com" } },
+  { "id": "C-1010", "stage": "Approved", "submittedOn": "2026-11-01", "lastUpdated": "2026-11-24", "handler": { "name": "Grace Kim", "team": "Motor claims" }, "policyHolder": { "name": "Hannah Weiss", "email": "hannah.weiss@example.com" } },
+  { "id": "LC-2001", "stage": "InReview", "submittedOn": "2019-03-14", "lastUpdated": "2026-10-30", "handler": null, "policyHolder": { "name": "Karim Mansour", "email": "karim.mansour@example.com" } },
+  { "id": "LC-2002", "stage": "AwaitingDocuments", "submittedOn": "2019-05-02", "lastUpdated": "2026-11-11", "handler": null, "policyHolder": { "name": "Elena Petrova", "email": "elena.petrova@example.com" } },
+  { "id": "LC-2003", "stage": "Approved", "submittedOn": "2019-06-21", "lastUpdated": "2026-11-15", "handler": null, "policyHolder": { "name": "Tom Hughes", "email": "tom.hughes@example.com" } },
+  { "id": "LC-2004", "stage": "PaymentScheduled", "submittedOn": "2019-08-09", "lastUpdated": "2026-11-19", "handler": null, "policyHolder": { "name": "Yuki Tanaka", "email": "yuki.tanaka@example.com" } }
+]

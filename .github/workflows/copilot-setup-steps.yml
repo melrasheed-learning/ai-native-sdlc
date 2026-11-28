@@ -1,0 +1,32 @@
+# Prepares the Copilot cloud agent's environment (Actions-based sessions) so it can run the same feedback loop
+# as CI before it reports a task done: build, test, format, and the detector tests.
+name: Copilot setup steps
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/copilot-setup-steps.yml]
+  pull_request:
+    paths: [.github/workflows/copilot-setup-steps.yml]
+
+jobs:
+  # The job name must be exactly copilot-setup-steps.
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Restore and warm the build
+        run: |
+          dotnet restore ClaimsStatus.slnx
+          dotnet build ClaimsStatus.slnx --no-restore
+      - name: Python test dependencies
+        run: pip install -r ops/monitor/requirements.txt

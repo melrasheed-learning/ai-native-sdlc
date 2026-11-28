@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+.git/
+.github/
+docs/
+tests/
+infra/
+ops/
+evals/
+adapters/
+scripts/
