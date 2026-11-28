@@ -35,7 +35,7 @@ flowchart LR
 | **Delivery** | Azure Container Apps blue/green (candidate revision at 0% → smoke → Gate 4 → traffic shift), provenance attestation, a rehearsed rollback runbook |
 | **Closing the loop** | `bands.yaml` + a unit-tested Western Electric detector over App Insights, a deterministic rollback rule, read-only diagnosis that writes the next intent |
 | **Evidence** | A journey card on every intent; an evidence pack per release mapped to ISO 27001, DORA, PCI DSS and NCA ECC; an SDLC scorecard (playbook indicators + DORA) |
-| **Pitch material** | [Playbook mapping](docs/playbook-mapping.md) · [Architecture](docs/architecture.md) · [Governance](docs/governance.md) · [FAQ](docs/faq.md) · [Adoption ladder](docs/adoption.md) · [Demo script](docs/demo-script.md) · [Deck](docs/deck/) |
+| **Pitch material** | [Playbook mapping](docs/playbook-mapping.md) · [Architecture](docs/architecture.md) · [Governance](docs/governance.md) · [FAQ](docs/faq.md) · [Adoption ladder](docs/adoption.md) · [Demo script](docs/demo-script.md) · [Deck](docs/deck/) · [Validation record](docs/validation.md) · [Example design output](docs/examples/design-dry-run/README.md) |
 
 ## Quickstart
 ```powershell
@@ -56,6 +56,16 @@ There are three one-time organization settings (Copilot CLI billed to the org, A
 | 4 | Release manager (not the deployer) | Ship it | `production` environment: required reviewers, prevent self-review |
 
 ## Status
-Built and validated against live services on 28 November 2026: GitHub Enterprise Cloud org, Copilot Enterprise, gh-aw v1.2.2, .NET 10, Azure Container Apps in Sweden Central. See [docs/demo-script.md](docs/demo-script.md) for the end-to-end run, and [docs/troubleshooting.md](docs/troubleshooting.md) for everything we hit along the way.
+Built on 28 November 2026 and validated against live services: a GitHub Enterprise Cloud org with Copilot Enterprise, gh-aw v1.2.2, .NET 10, and Azure Container Apps in Sweden Central.
+- **Proven live:**
+  - intake from the form, and from Copilot CLI over MCP;
+  - CI;
+  - blue/green deploy with Gate 4;
+  - fault injection, and production monitoring that opens incident intents, with dedupe;
+  - the kill switch;
+  - the scorecard.
+- **Waiting:** the agent stages in Actions need two org settings and a second approver.
+
+[docs/validation.md](docs/validation.md) has the evidence and the remaining steps. [docs/demo-script.md](docs/demo-script.md) walks through the end-to-end run, and [docs/troubleshooting.md](docs/troubleshooting.md) lists everything we hit along the way.
 
 MIT licensed. Not an official GitHub, Microsoft or Anthropic product.
