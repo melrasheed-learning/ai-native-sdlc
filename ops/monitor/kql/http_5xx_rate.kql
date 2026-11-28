@@ -1,0 +1,8 @@
+// Share of customer requests that returned HTTP 5xx, per bin. Health and version probes are excluded.
+// Placeholders are filled by ops/monitor/monitor.py from ops/bands.yaml.
+AppRequests
+| where TimeGenerated > ago({baseline_hours}h)
+| where AppRoleName == "{role}"
+| where Name !has "/healthz" and Name !has "/version"
+| summarize total = count(), failed = countif(toint(ResultCode) >= 500) by bin(TimeGenerated, {bin_minutes}m)
+| order by TimeGenerated asc

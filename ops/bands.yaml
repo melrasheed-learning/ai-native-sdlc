@@ -1,7 +1,9 @@
 # Control bands for production (playbook Stage 6, "Closing the loop").
 # Detection is deterministic: a rolling baseline plus Western Electric rules. No model is involved.
 # Tier boundaries are version-controlled config owned by platform (CODEOWNERS). Changing them is a reviewed change.
-service: claims-status
+service: claims-status    # display name; the telemetry role is passed with --role (see below)
+# On Azure Container Apps the Azure Monitor distro reports the Container App name as the cloud role (AppRoleName)
+# and the revision name, which contains the release SHA, as AppVersion. monitor.yml passes --role $CONTAINER_APP_NAME.
 bin_minutes: 5            # size of each evaluation bin
 baseline_hours: 24        # rolling baseline window
 evaluate_last_bins: 8     # most recent bins checked against the band (older bins form the baseline)

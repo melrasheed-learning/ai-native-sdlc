@@ -1,0 +1,39 @@
+# Gate 2 -> Build: "an approved spec.md triggers plan mode; an approved plan triggers the build".
+# When a design PR merges (plan.md lands on main), open a locked build task for the Copilot cloud agent.
+# Deterministic (no model): the human click "Assign to Copilot" is the delegation decision.
+name: Handoff to build
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/changes/**/plan.md"]
+  workflow_dispatch:
+    inputs:
+      change:
+        description: docs/changes folder to hand off (for example 3-claim-next-step)
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  handoff:
+    name: build-task
+    if: vars.SDLC_ENABLED != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Create the build task
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SDLC_AUTONOMY: ${{ vars.SDLC_AUTONOMY || '4' }}
+        run: >
+          python3 scripts/sdlc/handoff.py
+          --before "${{ github.event.before }}"
+          --after "${{ github.sha }}"
+          --change "${{ inputs.change }}"

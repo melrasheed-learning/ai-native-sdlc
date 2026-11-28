@@ -1,0 +1,41 @@
+# Demo helper: send customer or partner traffic to production, then run the monitor once telemetry lands.
+# partner-burst exercises claims migrated from the legacy platform, the latent defect the monitor should catch.
+name: Inject traffic (demo)
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Traffic profile
+        type: choice
+        options: [partner-burst, normal]
+        default: partner-burst
+      requests:
+        description: Number of requests
+        default: "240"
+      then_monitor:
+        description: Run the monitor after ingestion (about 5 minutes)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  traffic:
+    name: send-traffic
+    if: vars.SDLC_ENABLED != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Send ${{ inputs.profile }} traffic
+        run: >
+          python3 ops/monitor/traffic.py --base "https://${{ vars.CONTAINER_APP_FQDN }}"
+          --profile "${{ inputs.profile }}" --requests "${{ inputs.requests }}" --seconds 120
+      - name: Run the monitor after ingestion
+        if: inputs.then_monitor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run monitor.yml --repo "${{ github.repository }}" -f wait_minutes=5

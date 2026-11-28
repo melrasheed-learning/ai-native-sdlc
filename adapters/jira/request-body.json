@@ -1,0 +1,5 @@
+{
+  "title": "[Intent] {{issue.summary.jsonEncode}}",
+  "body": "### Problem\n\n{{issue.description.jsonEncode}}\n\n### Proposed outcome\n\n{{issue.Acceptance Criteria.jsonEncode}}\n\n### Affected users and systems\n\n{{issue.components.name.join(\", \").jsonEncode}}\n\n### External reference\n\n{{issue.key}} · {{issue.url}}\n\nRequested in Jira by {{issue.reporter.displayName.jsonEncode}}.\n\n<!-- sdlc-source: jira; external-id: {{issue.key}} -->",
+  "labels": ["intent", "src:jira"]
+}

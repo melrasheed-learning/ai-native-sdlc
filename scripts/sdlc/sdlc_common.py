@@ -7,6 +7,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 from pathlib import PurePosixPath
 
 PLAN_SECTIONS = ("Files that change", "Order of work", "Risks", "Proof")
@@ -97,6 +98,8 @@ def write_summary(markdown: str) -> None:
     if target:
         with open(target, "a", encoding="utf-8") as handle:
             handle.write(markdown + "\n")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     print(markdown)
 
 

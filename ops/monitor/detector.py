@@ -90,5 +90,10 @@ def evaluate(
 
 
 def fingerprint(metric: str, tier: int, version: str) -> str:
-    """Stable identity for deduplication: one open incident per metric, tier and release."""
-    return f"{metric}/tier{tier}/{(version or 'unknown')[:12]}"
+    """Stable identity for deduplication: one open incident per metric, tier and release.
+
+    Versions are git SHAs or Container Apps revision names (`<app>--rel-<run>-<attempt>-<sha7>`); the revision
+    suffix is enough to identify the release.
+    """
+    release = (version or "unknown").rsplit("--", 1)[-1]
+    return f"{metric}/tier{tier}/{release[:40]}"

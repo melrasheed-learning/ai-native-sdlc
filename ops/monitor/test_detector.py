@@ -66,5 +66,6 @@ def test_cold_start_uses_the_sigma_floor():
 
 
 def test_fingerprint_is_stable_per_metric_tier_and_release():
-    assert fingerprint("http_5xx_rate", 3, "0123456789abcdef") == "http_5xx_rate/tier3/0123456789ab"
+    assert fingerprint("http_5xx_rate", 3, "ca-claims-x--rel-1-1-d6f87c5") == "http_5xx_rate/tier3/rel-1-1-d6f87c5"
+    assert fingerprint("http_5xx_rate", 2, "d6f87c56a4074dd8") == "http_5xx_rate/tier2/d6f87c56a4074dd8"
     assert fingerprint("http_5xx_rate", 3, "") == "http_5xx_rate/tier3/unknown"

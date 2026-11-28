@@ -1,0 +1,62 @@
+# Stage 6 (Maintain): the deterministic trigger that closes the loop. No model is involved in detection.
+# Every 15 minutes (and on demand) the monitor identity reads Application Insights over OIDC (read-only roles),
+# evaluates ops/bands.yaml, and acts by tier: 1σ log · 2σ incident + read-only diagnosis · 3σ incident intent
+# (+ pre-approved rollback when a release is in the window). Autonomy below L4 keeps diagnosis and rollback manual.
+name: Monitor (control bands)
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      wait_minutes:
+        description: Wait for telemetry ingestion before querying (minutes)
+        required: false
+        default: "0"
+      dry_run:
+        description: Evaluate and report only (never open issues or dispatch)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+  issues: write
+  actions: write
+  deployments: read
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    name: control-bands
+    if: vars.SDLC_ENABLED != 'false' && vars.LA_WORKSPACE_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r ops/monitor/requirements.txt
+      - name: Wait for telemetry ingestion
+        if: inputs.wait_minutes != '' && inputs.wait_minutes != '0'
+        run: sleep $(( ${{ inputs.wait_minutes }} * 60 ))
+      - name: Azure login (OIDC, monitor identity, read-only)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_MONITOR_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Evaluate control bands
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          python ops/monitor/monitor.py
+          --workspace "${{ vars.LA_WORKSPACE_ID }}"
+          --repo "${{ github.repository }}"
+          --role "${{ vars.CONTAINER_APP_NAME }}"
+          --autonomy "${{ vars.SDLC_AUTONOMY || '4' }}"
+          ${{ inputs.dry_run && '--dry-run' || '' }}
