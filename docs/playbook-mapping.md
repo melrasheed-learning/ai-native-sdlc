@@ -247,7 +247,7 @@ Findings re-enter the loop as `intent.md`.
 - [`monitor.yml`](../.github/workflows/monitor.yml) runs every 15 minutes on the default branch. It logs in to Azure with a **read-only** OIDC identity, queries Application Insights (KQL), and evaluates [`ops/bands.yaml`](../ops/bands.yaml) with the unit-tested [`detector.py`](../ops/monitor/detector.py).
 - At 2σ or 3σ it opens one incident per fingerprint (deduplicated, with a cooldown). The incident carries evidence: failing operations, sample URLs, exception frames, the release.
 - At autonomy L4 it dispatches the read-only [`diagnose`](../.github/workflows/diagnose.md) agent, which rewrites the incident as an **intent**.
-- **Rollback is deterministic:** it is eligible only if an earlier release served the failing operation cleanly. Otherwise the monitor says *fix forward*.
+- **Rollback is deterministic:** it is eligible only if an earlier release served the same failing requests cleanly. Otherwise the monitor says *fix forward*.
 
 **Optional upgrade.** Azure SRE Agent (GA) in **Review** mode, with the GitHub connector scoped to issues.
 

@@ -194,7 +194,7 @@ Sources: [METR 2026 update](https://metr.org/blog/2026-02-24-uplift-update/), [M
 **29. How do we tier autonomy for monitoring-triggered work?**
 The playbook's tiers: deterministic detection with no model; 1σ log, 2σ read-only diagnosis, 3σ propose a PR or a pre-approved runbook.
 - If you add Azure SRE Agent, set **Review** mode explicitly (Autonomous is the default for some plans), and scope its GitHub connector to issues.
-- This kit's rollback is deterministic and fires only when a release broke an operation an earlier release served cleanly.
+- This kit's rollback is deterministic and fires only when a release broke requests that an earlier release served cleanly.
 Sources: [SRE Agent run modes](https://learn.microsoft.com/en-us/azure/sre-agent/run-modes), [SRE Agent GitHub connector](https://learn.microsoft.com/en-us/azure/sre-agent/github-connector).
 
 **30. Alert fatigue and runaway alert-driven agents?**

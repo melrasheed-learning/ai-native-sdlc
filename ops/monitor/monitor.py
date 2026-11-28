@@ -27,6 +27,7 @@ from detector import Bin, Verdict, evaluate, fingerprint
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE_WINDOW = "30m"
+ROLLBACK_MIN_REQUESTS = 5
 
 
 # ---------------------------------------------------------------- data access
@@ -112,27 +113,42 @@ def latest_release(repo: str, window_minutes: int) -> dict | None:
             "within_window": age <= timedelta(minutes=window_minutes), "age_minutes": int(age.total_seconds() // 60)}
 
 
-def rollback_route(workspace: str, role: str, ev: dict, version: str, release: dict | None, metric: dict,
+def rollback_decision(rows: list[dict], version: str, operation: str, limit: float,
+                      min_requests: int = ROLLBACK_MIN_REQUESTS) -> tuple[bool, str]:
+    """Pure part of the rollback rule. `rows` hold, per AppVersion, how the exact request paths that fail now
+    were served in the last 24 hours. Comparing the same requests, not the whole route, keeps a different
+    traffic mix (for example, a partner sending inputs nobody sent before) from looking like a regression."""
+    earlier = [(r.get("AppVersion") or "", int(r["requests"]), int(r["failed"])) for r in rows]
+    earlier = [(other, n, failed) for other, n, failed in earlier if other and other != version and n > 0]
+    for other, n, failed in earlier:
+        if n >= min_requests and failed / n <= limit:
+            return True, (f"`{other.rsplit('--', 1)[-1]}` served the same failing `{operation}` requests cleanly "
+                          f"({n} requests): the latest release introduced the failure")
+    if any(failed / n > limit for _, n, failed in earlier):
+        return False, (f"earlier releases failed the same `{operation}` requests too, so the defect predates the "
+                       "latest release and a rollback would not help: fix forward through the loop")
+    return False, (f"no earlier release served the failing `{operation}` requests, so nothing shows the latest "
+                   "release caused the failure and a rollback might not help: fix forward through the loop")
+
+
+def rollback_route(workspace: str, role: str, ev: dict, version: str, release: dict | None,
                    limit: float) -> tuple[bool, str]:
-    """Deterministic rule: roll back only when a release in the window broke an operation that an earlier
+    """Deterministic rule: roll back only when a release in the window broke requests that an earlier
     release served cleanly. If the defect predates the release, rolling back cannot help: fix forward."""
     if not release or not release["within_window"]:
         return False, "no production release inside the rollback window: fix forward through the loop"
     operations = [row["Name"] for row in ev.get("operations") or []]
-    if not operations:
+    if not operations or not version:
         return False, "no failing operation identified: fix forward through the loop"
     operation = operations[0].replace('"', "")
-    rows = kql(workspace, f'AppRequests | where TimeGenerated > ago(24h) | where AppRoleName == "{role}" '
-                          f'| where Name == "{operation}" | summarize requests = count(), '
-                          "failed = countif(toint(ResultCode) >= 500) by AppVersion")
-    for row in rows:
-        other = row.get("AppVersion") or ""
-        if other != version and int(row["requests"]) >= metric["min_volume"] and \
-                int(row["failed"]) / max(int(row["requests"]), 1) <= limit:
-            return True, (f"`{other.rsplit('--', 1)[-1]}` served `{operation}` cleanly "
-                          f"({row['requests']} requests): the latest release introduced the failure")
-    return False, (f"no earlier release served `{operation}` cleanly, so the defect predates the latest "
-                   "release and a rollback would not help: fix forward through the loop")
+    failing = (f'AppRequests | where TimeGenerated > ago({EVIDENCE_WINDOW}) | where AppRoleName == "{role}" '
+               f'| where AppVersion == "{version}" and Name == "{operation}" and toint(ResultCode) >= 500 '
+               '| extend path = tostring(parse_url(Url).Path) | distinct path')
+    rows = kql(workspace, f'let failing = {failing}; AppRequests | where TimeGenerated > ago(24h) '
+                          f'| where AppRoleName == "{role}" and Name == "{operation}" '
+                          '| where tostring(parse_url(Url).Path) in (failing) | summarize requests = count(), '
+                          'failed = countif(toint(ResultCode) >= 500) by AppVersion')
+    return rollback_decision(rows, version, operation, limit)
 
 
 # ---------------------------------------------------------------- rendering
@@ -230,7 +246,7 @@ def act(args, cfg: dict, metric: dict, verdict: Verdict, bins: list[Bin]) -> lis
         versions[0].get("AppVersion") if versions else "")
     fp = fingerprint(metric["id"], verdict.tier, version or "")
     release = latest_release(args.repo, int(cfg.get("deploy_window_minutes", 60)))
-    route = rollback_route(args.workspace, args.role, ev, version, release, metric, verdict.band.upper(3)) \
+    route = rollback_route(args.workspace, args.role, ev, version, release, verdict.band.upper(3)) \
         if verdict.tier == 3 else (False, "rollback is only considered at 3σ")
     existing = find_incident(args.repo, fp)
     if existing:
