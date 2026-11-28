@@ -42,6 +42,8 @@ Show the README diagram. Name the four gates and who owns each.
    - numbered requirements;
    - **Areas of concern** raised by skills, such as data classification ("no new PII") and accessibility;
    - `plan.md` → **Files that change** and **Proof**.
+
+   The agent may also flag the existing migrated-claims defect as a candidate follow-up intent: the design prompt keeps unrelated fixes out of scope. As product owner, defer it: *"Not this change. If it matters, production will tell us."* Act 6 shows that it does.
 3. Comment `/revise Make the expected date optional when unknown, and say what the page shows`. The agent pushes an update (or show the twin's revision).
 4. Approve as product owner and tech lead (CODEOWNERS), then merge. That is **Gate 2**. Within seconds, `handoff.yml` opens a **locked build task**.
 
@@ -77,7 +79,7 @@ Show the README diagram. Name the four gates and who owns each.
    - sample URLs, all `LC-…`;
    - `NullReferenceException at ClaimStatusResponse.From`;
    - the release in the window.
-3. **Rollback route: not eligible.** "No earlier release served this operation cleanly, so the defect predates the latest release: fix forward." *"Rolling back would not help, and the rule says why."*
+3. **Rollback route: not eligible.** The rule rolls back only when an earlier release served *the same failing requests* cleanly. No release ever served these migrated-claim requests cleanly, so: fix forward. *"Rolling back would not help, and the rule says why. Comparing the same requests, not the whole route, stops a new traffic mix from looking like a bad release."*
 4. The read-only **incident-analyst** rewrites the issue as an intent: migrated claims have no handler, and the code assumes one. **We're back at Gate 1.** The loop is closed.
 5. Optional: show the twin incident's fix PR, and the **new eval** added for this incident class.
 

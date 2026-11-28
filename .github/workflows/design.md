@@ -85,6 +85,8 @@ Create the folder `docs/changes/${{ github.event.issue.number }}-<slug>/`, where
    - **Proof** names the tests by name, mapped to FR numbers.
    - **Rollback** is normally "shift traffic back to the previous revision".
 
+**Stay inside the intent.** If you find an existing defect or gap that this intent doesn't need fixed, don't fold its fix into the requirements or the plan. List it under **Areas of concern** as a candidate follow-up intent (what you saw, where, and the likely impact) and let the product owner decide. Small, single-purpose changes are easier to review, to test and to roll back. Keep each document short enough to review in one sitting: prefer tables and bullets to prose.
+
 Do not modify any other file. The repository's protected files (`.github/`, `AGENTS.md`, `REVIEW.md`, `infra/`) are off limits.
 
 ## Then
