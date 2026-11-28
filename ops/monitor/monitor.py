@@ -5,7 +5,7 @@ ops/bands.yaml with detector.py, and acts by tier:
   tier 1 (1σ)  log to the job summary
   tier 2 (2σ)  open or update an incident issue; at autonomy L4 dispatch the read-only diagnosis agent
   tier 3 (3σ)  same, labelled as an intent; at L4 also dispatch the pre-approved rollback when a production
-               release landed inside the deploy window
+               release inside the deploy window broke requests that an earlier release served cleanly
 One open incident per fingerprint (metric, tier, release): repeats become comments, rate-limited by a cooldown.
 """
 

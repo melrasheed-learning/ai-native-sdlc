@@ -8,7 +8,7 @@ bin_minutes: 5            # size of each evaluation bin
 baseline_hours: 24        # rolling baseline window
 evaluate_last_bins: 8     # most recent bins checked against the band (older bins form the baseline)
 cooldown_minutes: 60      # minimum gap between updates to the same open incident (fingerprint)
-deploy_window_minutes: 60 # a production release this recent makes the rollback route eligible at 3σ
+deploy_window_minutes: 60 # at 3σ, a production release this recent is rolled back if an earlier release served the failing requests cleanly
 
 metrics:
   - id: http_5xx_rate

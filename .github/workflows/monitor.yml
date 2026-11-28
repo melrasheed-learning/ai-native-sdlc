@@ -1,7 +1,7 @@
 # Stage 6 (Maintain): the deterministic trigger that closes the loop. No model is involved in detection.
 # Every 15 minutes (and on demand) the monitor identity reads Application Insights over OIDC (read-only roles),
 # evaluates ops/bands.yaml, and acts by tier: 1σ log · 2σ incident + read-only diagnosis · 3σ incident intent
-# (+ pre-approved rollback when a release is in the window). Autonomy below L4 keeps diagnosis and rollback manual.
+# (+ pre-approved rollback when a release in the window broke requests an earlier release served cleanly). Autonomy below L4 keeps diagnosis and rollback manual.
 name: Monitor (control bands)
 
 on:
