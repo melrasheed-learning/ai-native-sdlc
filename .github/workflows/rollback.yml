@@ -1,0 +1,70 @@
+# The pre-approved runbook (playbook Stage 5/6): shift production traffic back to the revision labelled "previous".
+# Dispatched by a human, or by the control-band monitor at 3σ when a release is in the window (autonomy level 4).
+# The `rollback` environment has no reviewers in the standard profile (pre-approved), and reviewers in the
+# regulated profile. Azure access is OIDC with the deployer identity's environment:rollback subject.
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Why are we rolling back?
+        required: true
+      incident:
+        description: Incident issue number (optional)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: rollback-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: rollback
+      url: https://${{ vars.CONTAINER_APP_FQDN }}
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+    env:
+      CONTAINER_APP_NAME: ${{ vars.CONTAINER_APP_NAME }}
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      ACA_ENV_DOMAIN: ${{ vars.ACA_ENV_DOMAIN }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Azure login (OIDC, deployer identity, environment:rollback)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_DEPLOYER_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Shift traffic to the previous revision
+        id: rollback
+        run: bash scripts/release/aca.sh rollback
+      - name: Smoke test production
+        run: bash scripts/release/aca.sh smoke "https://${{ vars.CONTAINER_APP_FQDN }}" "${{ steps.rollback.outputs.restored_version }}"
+      - name: Report on the incident
+        if: always() && inputs.incident != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REASON: ${{ inputs.reason }}
+        run: |
+          status="${{ job.status }}"
+          gh issue comment "${{ inputs.incident }}" --repo "${{ github.repository }}" --body "$(cat <<EOF
+          ### Rollback runbook: ${status}
+          - Reason: ${REASON}
+          - Restored revision: \`${{ steps.rollback.outputs.restored || 'n/a' }}\` (version \`${{ steps.rollback.outputs.restored_version || 'n/a' }}\`)
+          - Rolled back: \`${{ steps.rollback.outputs.rolled_back || 'n/a' }}\`
+          - Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+          Rolling back stops the bleeding. The fix still goes through the loop: triage this intent (Gate 1).
+          EOF
+          )"

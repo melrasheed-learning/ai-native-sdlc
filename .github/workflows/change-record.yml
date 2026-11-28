@@ -1,0 +1,42 @@
+# Keeps the journey card on every intent issue current: intent -> gates -> PRs -> release -> incidents.
+# Deterministic (no model). Runs on human-authored events; comments made with GITHUB_TOKEN don't re-trigger it.
+name: Change record
+
+on:
+  issues:
+    types: [opened, labeled, assigned, closed, reopened]
+  pull_request_target:
+    types: [opened, ready_for_review, closed]
+  pull_request_review:
+    types: [submitted]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Intent (or related) issue number to refresh
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: change-record-${{ github.event.issue.number || github.event.pull_request.number || inputs.issue }}
+  cancel-in-progress: false
+
+jobs:
+  journey-card:
+    name: journey-card
+    if: vars.SDLC_ENABLED != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Base-branch code only: pull_request_target must never execute code from the PR head.
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/sdlc
+      - name: Upsert the journey card
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/sdlc/journey.py card --event

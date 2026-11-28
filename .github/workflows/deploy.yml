@@ -1,0 +1,119 @@
+# Stage 5 (Deploy): "the agent may act up to the production gate and cannot pass it".
+# No agent runs here. A merge to main builds one image, stages it as a 0%-traffic "candidate" revision, smoke-tests
+# it on its own URL, then waits for Gate 4: the `production` environment's required reviewers (prevent self-review).
+# Azure access is OIDC only, scoped by GitHub environment (see infra/main.bicep). No stored credentials.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "Dockerfile"]
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Why is this a manual deployment?
+        required: true
+        default: Manual release
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  CONTAINER_APP_NAME: ${{ vars.CONTAINER_APP_NAME }}
+  AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+  ACA_ENV_DOMAIN: ${{ vars.ACA_ENV_DOMAIN }}
+  IMAGE: ${{ vars.ACR_LOGIN_SERVER }}/claims-status
+
+jobs:
+  candidate:
+    name: build-and-stage
+    if: vars.SDLC_ENABLED != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: candidate
+      url: ${{ steps.stage.outputs.url }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      revision: ${{ steps.stage.outputs.revision }}
+      production: ${{ steps.stage.outputs.production }}
+      previous_version: ${{ steps.stage.outputs.previous_version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Azure login (OIDC, deployer identity, environment:candidate)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_DEPLOYER_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Build and push the image (tagged with the commit SHA)
+        id: image
+        run: |
+          az acr login --name "${{ vars.ACR_NAME }}" --only-show-errors
+          docker build --build-arg APP_VERSION="${{ github.sha }}" -t "$IMAGE:${{ github.sha }}" .
+          docker push "$IMAGE:${{ github.sha }}"
+          digest=$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE:${{ github.sha }}" | cut -d@ -f2)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Build provenance attestation
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: false
+      - name: Stage candidate revision at 0% traffic
+        id: stage
+        run: bash scripts/release/aca.sh stage "$IMAGE@${{ steps.image.outputs.digest }}" "${{ github.sha }}"
+      - name: Smoke test the candidate URL
+        run: bash scripts/release/aca.sh smoke "${{ steps.stage.outputs.url }}" "${{ github.sha }}"
+
+  production:
+    name: release-production
+    needs: candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://${{ vars.CONTAINER_APP_FQDN }}
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+      pull-requests: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Azure login (OIDC, deployer identity, environment:production)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_DEPLOYER_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Shift production traffic to the candidate
+        id: promote
+        run: bash scripts/release/aca.sh promote "${{ needs.candidate.outputs.revision }}" "${{ needs.candidate.outputs.production }}"
+      - name: Smoke test production
+        run: bash scripts/release/aca.sh smoke "https://${{ vars.CONTAINER_APP_FQDN }}" "${{ github.sha }}"
+      - name: Record the release on the shipped intents (journey card and evidence pack)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          python3 scripts/sdlc/journey.py release
+          --sha "${{ github.sha }}"
+          --previous-version "${{ needs.candidate.outputs.previous_version }}"
+          --revision "${{ needs.candidate.outputs.revision }}"
+          --run-id "${{ github.run_id }}"
+          --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          --out out/evidence-pack.md
+      - name: Upload evidence pack
+        uses: actions/upload-artifact@v7
+        with:
+          name: evidence-pack-${{ github.sha }}
+          path: out/evidence-pack.md
+          retention-days: 90
