@@ -60,6 +60,14 @@ $me = Invoke-GhCli api user -q .login
 $isOrg = (Invoke-GhCli api "users/$owner" -q .type) -eq 'Organization'
 Write-Host "Repository $Repo · profile $Profile · autonomy L$Autonomy · operator @$me" -ForegroundColor Green
 
+# Repositories created from the template still name the template's org in CODEOWNERS.
+$codeowners = Get-Content .github/CODEOWNERS -Raw
+$templateOrg = [regex]::Match($codeowners, '@([A-Za-z0-9-]+)/').Groups[1].Value
+if ($isOrg -and $templateOrg -and $templateOrg -ne $owner) {
+    Set-Content .github/CODEOWNERS ($codeowners -replace "@$templateOrg/", "@$owner/") -NoNewline
+    Write-Warning "Rewrote .github/CODEOWNERS from @$templateOrg to @$owner. Commit and push it."
+}
+
 # ---------------------------------------------------------------- teams
 $teams = [ordered]@{
     'product-owners'   = 'Gate 1 (accept intent) and Gate 2 (intent.md, spec.md)'

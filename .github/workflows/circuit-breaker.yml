@@ -1,0 +1,38 @@
+# Circuit breaker for agent fix loops ("a human takes over after three failed check rounds").
+# Deterministic: counts failed CI runs on a pull request's branch; at the threshold it labels the PR needs-human and
+# posts one comment, so reviewers stop delegating more @copilot fix rounds and take over.
+name: Circuit breaker
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  check:
+    name: fix-loop-breaker
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Count failed CI rounds on this pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          THRESHOLD: ${{ vars.SDLC_FIX_ROUNDS || '3' }}
+        run: |
+          pr=$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[0].number')
+          [ -z "$pr" ] && { echo "No open PR for $BRANCH"; exit 0; }
+          failures=$(gh run list --repo "$REPO" --workflow ci.yml --branch "$BRANCH" --event pull_request \
+            --limit 50 --json conclusion --jq '[.[] | select(.conclusion == "failure")] | length')
+          echo "PR #$pr has $failures failed CI round(s); threshold $THRESHOLD"
+          if [ "$failures" -ge "$THRESHOLD" ] && ! gh pr view "$pr" --repo "$REPO" --json labels --jq '.labels[].name' | grep -qx needs-human; then
+            gh pr edit "$pr" --repo "$REPO" --add-label needs-human
+            gh pr comment "$pr" --repo "$REPO" --body "**Circuit breaker:** $failures CI rounds have failed on this pull request. A human takes over from here: review the failing checks, fix or close, and remove \`needs-human\` when the agent may continue."
+          fi
